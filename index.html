@@ -152,6 +152,26 @@ function trocar(e0,uid,cartas){
   else { e.fase='jogo'; e.vez=e.papeis[e.papeis.length-1]; }
   return {e,para:t.para};
 }
+const ehBot=u=>/^bot\d$/.test(u);
+// Jogada do computador: devolve as cartas, ou null para passar
+function botEscolhe(e,uid){
+  const mao=e.bots[uid], grupos={}, ops=[];
+  for(const c of mao) (grupos[val(c)]??=[]).push(c);
+  for(const g of Object.values(grupos)) for(let n=1;n<=g.length;n++){
+    const c=g.slice(0,n); if(valida(e.mesa,c)) ops.push({c,v:val(c[0]),resto:g.length-n});
+  }
+  if(!ops.length) return null;
+  const fecha=ops.find(o=>o.c.length===mao.length); if(fecha) return fecha.c;
+  const normais=ops.filter(o=>o.v<DOIS);
+  if(!e.mesa) return (normais.length?normais:ops).sort((a,b)=>a.v-b.v||b.c.length-a.c.length)[0].c;
+  if(normais.length){
+    const o=normais.sort((a,b)=>(e.mesa.v===SETE?b.v-a.v:a.v-b.v)+4*(Math.sign(a.resto)-Math.sign(b.resto)))[0];
+    if(o.v<10||!o.resto||Math.random()<.6) return o.c;
+  }
+  const perigo=e.ordem.some(u=>u!==uid&&e.conta[u]>0&&e.conta[u]<=3);
+  const fortes=ops.filter(o=>o.v>=DOIS).sort((a,b)=>a.v-b.v);
+  return fortes.length&&(perigo||mao.length<=5||Math.random()<.3)?fortes[0].c:null;
+}
 /*FIM MOTOR*/
 </script>
 
@@ -176,7 +196,7 @@ const MIN=4, MAX=6;
 let eu, sala='', jogadores={}, e=null, rev=0, mao=[], antes=[], novas=[], nota=null, sel=[], aviso='', ocupado=false, parar=[];
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const nome=u=>u===eu?'Tu':esc(jogadores[u]?.nome||'?');
+const nome=u=>u===eu?'Tu':ehBot(u)?'Robô '+u.slice(3):esc(jogadores[u]?.nome||'?');
 const verbo=(u,tu,ele)=>u===eu?`Tu ${tu}`:`${nome(u)} ${ele}`;
 const guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const ler=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
@@ -195,19 +215,43 @@ function papel(u,lista){
   return i<0?'':i===0?'Presidente':i===1?'Vice':i===t-1?'Scum':i===t-2?'Vice-scum':'Neutro';
 }
 
-async function gravar(novo,extra={}){
+async function gravar(novo,extra={},bot=false){
   if(ocupado) return;
-  ocupado=true; aviso='';
+  ocupado=true; if(!bot) aviso='';
   try{
-    await update(ref(db,`salas/${sala}`),{estado:{rev:rev+1,fase:novo.fase,vez:novo.vez||'',dados:JSON.stringify(novo)},...extra});
-    sel=[];
-  }catch(err){ console.error(err); aviso='Não deu para gravar a jogada. Tenta outra vez.'; }
-  ocupado=false; pintar();
+    await update(ref(db,`salas/${sala}`),{estado:{rev:rev+1,fase:novo.fase,vez:ehBot(novo.vez||'')?'':novo.vez||'',dados:JSON.stringify(novo)},...extra});
+    if(!bot) sel=[];
+  }catch(err){ console.error(err); if(!bot) aviso='Não deu para gravar a jogada. Tenta outra vez.'; }
+  ocupado=false; pintar(); agendar();
+}
+// As jogadas do computador são feitas pelo primeiro jogador ligado
+let relogio=0;
+function agendar(){
+  clearTimeout(relogio);
+  if(!sala||!e?.bots||!ehBot(e.vez||'')||e.ordem.find(u=>jogadores[u]?.ligado)!==eu) return;
+  relogio=setTimeout(()=>{ if(ocupado) agendar(); else jogaBot(); },e.ordem.every(u=>ehBot(u)||e.fim.includes(u))?500:1300);
+}
+function jogaBot(){
+  const u=e.vez; if(!sala||!ehBot(u||'')) return;
+  if(e.fase==='troca'){ const c=ordenar(e.bots[u]).slice(0,e.trocas[0].q); return darCartas(u,c,true); }
+  const c=botEscolhe(e,u), n=c?jogar(e,u,c):passar(e,u);
+  if(!n) return;
+  if(c) n.bots[u]=n.bots[u].filter(x=>!c.includes(x));
+  gravar(n,{},true);
+}
+function darCartas(de,cartas,bot){
+  const t=trocar(e,de,cartas); if(!t) return;
+  const x={}, {para}=t;
+  if(ehBot(de)) t.e.bots[de]=t.e.bots[de].filter(c=>!cartas.includes(c));
+  else { x[`notas/${de}/deu`]=cartas; for(const c of cartas) x[`maos/${de}/${c}`]=null; }
+  if(ehBot(para)) t.e.bots[para].push(...cartas);
+  else { x[`notas/${para}/recebeu`]=cartas; for(const c of cartas) x[`maos/${para}/${c}`]=true; }
+  gravar(t.e,x,bot);
 }
 
 function inicio(){
   const cod=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().slice(0,4);
-  $.innerHTML=`<h1>Presidente</h1><p class="suave">4 a 6 jogadores, cada um no seu ecrã.</p>
+  $.innerHTML=`<h1>Presidente</h1><p class="suave">4 a 6 jogadores, cada um no seu ecrã. Se faltar gente, o computador completa a mesa.</p>
   <div><label for="nome">O teu nome</label><input id="nome" maxlength="14" autocomplete="off" value="${esc(ler('presidente-nome'))}"></div>
   <div><label for="cod">Código da sala</label><input id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(cod)}"></div>
   <button class="ouro" id="entrar">Entrar na sala</button><button id="criar">Criar sala nova</button>
@@ -246,12 +290,12 @@ async function entrar(c,n){
       await onDisconnect(meu).update({ligado:false});
       if(sala===c) await update(meu,{nome:n,ligado:true});
     }),
-    onValue(ref(db,`salas/${c}/jogadores`),s=>{jogadores=s.val()||{};pintar()}),
+    onValue(ref(db,`salas/${c}/jogadores`),s=>{jogadores=s.val()||{};pintar();agendar()}),
     onValue(ref(db,`salas/${c}/estado`),s=>{
       const x=s.val(); rev=x?.rev||0;
       const novo=x?JSON.parse(x.dados):null;
       if(novo?.ronda!==e?.ronda||novo?.fase!==e?.fase&&novo?.fase!=='jogo'){sel=[];novas=[];antes=[]}
-      e=novo; pintar();
+      e=novo; pintar(); agendar();
     }),
     onValue(ref(db,`salas/${c}/maos/${eu}`),s=>{
       mao=ordenar(Object.keys(s.val()||{}));
@@ -273,8 +317,10 @@ async function sair(){
 const ligados=()=>Object.keys(jogadores).filter(u=>jogadores[u].ligado).sort();
 function comecar(anterior){
   const ordem=anterior?e.ordem:ligados();
+  if(!anterior) for(let i=1;ordem.length<MIN;i++) ordem.push('bot'+i);
   const {e:n,maos,notas}=dar(ordem,(e?.ronda||0)+1,anterior), x={};
-  for(const u of ordem){ x[`maos/${u}`]=Object.fromEntries(maos[u].map(c=>[c,true])); x[`notas/${u}`]=notas[u]||null; }
+  n.bots={};
+  for(const u of ordem){ if(ehBot(u)){ n.bots[u]=maos[u]; continue; } x[`maos/${u}`]=Object.fromEntries(maos[u].map(c=>[c,true])); x[`notas/${u}`]=notas[u]||null; }
   gravar(n,x);
 }
 function terminar(){
@@ -312,8 +358,8 @@ function pintar(){
     const falta=MIN-L.length;
     h=`${topo}<div><p class="suave">Código da sala</p><p class="codigo">${sala}</p></div><button id="copiar">Copiar link da sala</button>
     <ul class="lista">${L.map(u=>`<li>${esc(jogadores[u].nome)}${u===eu?'<span class="suave">tu</span>':''}</li>`).join('')}</ul>
-    <p class="suave">${falta>0?`Falta${falta>1?'m':''} ${falta} para começar.`:L.length>MAX?'São jogadores a mais, o máximo é 6.':`${L.length} jogadores prontos.`}</p>
-    <button class="ouro" id="comecar" ${falta>0||L.length>MAX?'disabled':''}>Começar</button>`;
+    <p class="suave">${falta>0?`Podes esperar por mais jogadores ou começar já. O computador ocupa ${falta===1?'o lugar que falta':`os ${falta} lugares que faltam`}.`:L.length>MAX?'São jogadores a mais, o máximo é 6.':`${L.length} jogadores prontos.`}</p>
+    <button class="ouro" id="comecar" ${!L.length||L.length>MAX?'disabled':''}>${falta>0?'Começar com o computador':'Começar'}</button>`;
   }else if(!e.ordem.includes(eu)){
     h=`${topo}<h2>Jogo a decorrer</h2><p>Entras quando este jogo acabar e voltarem à sala.</p>`;
   }else if(e.fase==='fim'){
@@ -324,7 +370,7 @@ function pintar(){
     const vez=e.vez===eu, troca=e.fase==='troca', t=e.trocas[0];
     const jogs=e.ordem.map(u=>{
       const est=e.fim.includes(u)?`Saiu em ${e.fim.indexOf(u)+1}.º`:`${e.conta[u]} carta${e.conta[u]===1?'':'s'}`;
-      const ex=!jogadores[u]?.ligado?'desligado':e.passou.includes(u)?'passou':e.bloqueado===u?'bloco':papel(u,e.papeis);
+      const ex=!ehBot(u)&&!jogadores[u]?.ligado?'desligado':e.passou.includes(u)?'passou':e.bloqueado===u?'bloco':papel(u,e.papeis);
       return `<li class="jog ${e.vez===u?'vez':''} ${e.fim.includes(u)||e.passou.includes(u)?'fora':''}"><b>${nome(u)}</b>${est}<br>${ex||'&nbsp;'}</li>`;
     }).join('');
     let not='';
@@ -346,12 +392,7 @@ function pintar(){
   lig('copiar',async ev=>{ const b=ev.currentTarget; try{await navigator.clipboard.writeText(location.href);b.textContent='Link copiado'}catch{b.textContent=location.href} });
   lig('passar',()=>{const n=passar(e,eu); if(n) gravar(n)});
   lig('jogar',()=>{const n=jogar(e,eu,sel); if(n) gravar(n,Object.fromEntries(sel.map(c=>[`maos/${eu}/${c}`,null])))});
-  lig('dar',()=>{
-    const r=trocar(e,eu,sel); if(!r) return;
-    const x={[`notas/${r.para}/recebeu`]:sel,[`notas/${eu}/deu`]:sel};
-    for(const c of sel){ x[`maos/${eu}/${c}`]=null; x[`maos/${r.para}/${c}`]=true; }
-    gravar(r.e,x);
-  });
+  lig('dar',()=>darCartas(eu,sel,false));
   $.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
     const c=b.dataset.c;
     if(sel.includes(c)) sel=sel.filter(x=>x!==c);
