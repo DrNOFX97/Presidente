@@ -22,6 +22,7 @@ main.larga{max-width:860px;gap:6px;padding-top:max(2px,env(safe-area-inset-top))
 p,h1,h2{margin:0}ul,ol{list-style:none;margin:0;padding:0}
 h1,h2{font-family:var(--tit);font-weight:400;line-height:1.05;text-wrap:balance}
 svg{display:block;fill:currentColor}
+[hidden]{display:none!important}
 .suave{color:var(--suave);font-size:15px}
 /* botões */
 button{font:700 17px/1 Figtree,system-ui,sans-serif;min-height:52px;padding:0 20px;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;color:var(--texto);background:#5b2434;box-shadow:0 4px 0 #35101c;transition:transform .08s,box-shadow .08s}
@@ -34,9 +35,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .topo{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--suave);min-height:44px}
 .topo b{color:var(--texto);letter-spacing:.08em}
 /* entrada */
-.capa{margin:calc(-1*max(8px,env(safe-area-inset-top))) -14px 0;height:250px;background:var(--azulejo) 50% 0/50px;position:relative;border-bottom:6px solid var(--sol);overflow:hidden}
-.capa .leque{position:absolute;left:50%;top:44px}
-.capa .c{--w:104px;position:absolute;left:-52px;transform-origin:50% 150%;transform:rotate(calc(var(--i)*17deg));box-shadow:0 5px 16px #0b1c3f80}
+.capa{margin:calc(-1*max(8px,env(safe-area-inset-top))) -14px 0;height:200px;background:var(--azulejo) 50% 0/50px;position:relative;border-bottom:6px solid var(--sol);overflow:hidden}
+.capa .leque{position:absolute;left:50%;top:26px}
+.capa .c{--w:92px;position:absolute;left:-46px;transform-origin:50% 150%;transform:rotate(calc(var(--i)*17deg));box-shadow:0 5px 16px #0b1c3f80}
 h1{font-size:54px;text-align:center;margin-top:8px}
 .entrada{text-align:center}
 label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
@@ -54,6 +55,12 @@ input{width:100%;height:54px;font:600 18px Figtree,system-ui,sans-serif;padding:
 /* figuras */
 .av{--t:60px;width:var(--t);height:var(--t);border-radius:50%;display:grid;place-items:center;font:400 calc(var(--t)*.48)/1 var(--tit);color:#fff;background:var(--cor);border:3px solid var(--vidro);box-shadow:0 3px 8px #0006;position:relative;flex:none}
 .av>svg{width:58%;height:58%}
+.av>img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+button.foto{background:none;box-shadow:none;padding:0;min-height:0;border-radius:50%;position:relative;font-weight:600;font-size:15px}
+button.foto .cam{position:absolute;right:-7px;bottom:-5px;width:30px;height:30px;border-radius:50%;background:var(--sol);color:var(--tinta);display:grid;place-items:center;border:2px solid var(--noite)}
+.cam svg{width:17px;height:17px}
+.perfil{display:flex;align-items:flex-end;gap:16px}.perfil>div{flex:1;min-width:0}.perfil .av{--t:72px}
+button.tirar{align-self:flex-start;text-decoration:underline;margin:-10px 0 -12px}
 .av .papel{position:absolute;top:-17px;left:50%;width:26px;height:26px;transform:translateX(-50%) rotate(-8deg);color:var(--sol);filter:drop-shadow(0 2px 1px #0008)}
 /* cartas */
 .c{--w:62px;width:var(--w);height:calc(var(--w)*1.42);min-height:0;padding:0;border-radius:calc(var(--w)*.12);background:linear-gradient(160deg,#fffdf7,#f3ecdd);color:var(--tinta);box-shadow:0 0 0 1px #0002,0 2px 5px #0006;position:relative;flex:none;display:block;font:400 calc(var(--w)*.4)/1 var(--tit);transition:transform .14s,box-shadow .14s,filter .14s}
@@ -118,7 +125,7 @@ input{width:100%;height:54px;font:600 18px Figtree,system-ui,sans-serif;padding:
   .lug{width:120px;font-size:16px}.lug .av{--t:64px}.lug small{font-size:14px}.centro p{font-size:16px}
   .acoes{width:460px;align-self:center}
 }
-@media(max-height:620px) and (max-width:699px){.sala{min-height:246px}.topo{min-height:36px}.lug .av{--t:42px}.tampo{inset:34px 26px 4px}button{min-height:46px}.aviso{min-height:30px;padding:4px 14px;font-size:14px}.mao{min-height:96px;padding-top:10px}.mao .c{--w:54px}.monte .c{--w:54px}.monte{min-height:80px}.centro{gap:6px}.capa{height:200px}.capa .leque{top:26px}.capa .c{--w:88px;left:-44px}}
+@media(max-height:620px) and (max-width:699px){.sala{min-height:246px}.topo{min-height:36px}.lug .av{--t:42px}.tampo{inset:34px 26px 4px}button{min-height:46px}.aviso{min-height:30px;padding:4px 14px;font-size:14px}.mao{min-height:96px;padding-top:10px}.mao .c{--w:54px}.monte .c{--w:54px}.monte{min-height:80px}.centro{gap:6px}.capa{height:130px}.capa .leque{top:16px}.capa .c{--w:70px;left:-35px}}
 @media(min-width:700px) and (max-height:860px){main.larga .c{--w:72px}main.larga .monte .c{--w:80px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -134,9 +141,12 @@ input{width:100%;height:54px;font:600 18px Figtree,system-ui,sans-serif;padding:
 <symbol id="J" viewBox="0 0 24 24"><path d="M12 .8l2.200 3.200v10h4.300v2.600h-5v3h1v3h-5v-3h1v-3h-5V14h4.300V4z"/></symbol>
 <symbol id="X" viewBox="0 0 24 24"><path d="M5 18.500C5 13.500 3.800 11.500 2 10.200 5 8.300 7.800 10 9 13c-.4-4 .4-7 3-9 2.600 2 3.400 5 3 9 1.200-3 4-4.700 7-2.800-1.800 1.300-3 3.300-3 8.300zM5 19.800h14v2.400H5z"/><circle cx="2" cy="11.300" r="1.700"/><circle cx="12" cy="3" r="1.900"/><circle cx="22" cy="11.300" r="1.700"/></symbol>
 <symbol id="robo" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 5V2h2v3h5a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8.500 9.200a1.900 1.900 0 1 0 0 3.800 1.900 1.900 0 0 0 0-3.800zm7 0a1.900 1.900 0 1 0 0 3.800 1.900 1.900 0 0 0 0-3.800zM8 15v2h8v-2z"/></symbol>
+<symbol id="camara" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 4h6l1.600 2.500H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.500a2 2 0 0 1 2-2h3.400zM12 8.500a4.600 4.600 0 1 0 0 9.200 4.600 4.600 0 0 0 0-9.200zm0 2a2.600 2.600 0 1 1 0 5.200 2.600 2.600 0 0 1 0-5.200z"/></symbol>
+<symbol id="pessoa" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.800"/><path d="M2.500 22c0-5 4-8 9.500-8s9.500 3 9.500 8z"/></symbol>
 <symbol id="estrela" viewBox="0 0 24 24"><path d="M12 2l3 6.600 7.200.8-5.400 4.900 1.500 7.100L12 17.800l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z"/></symbol>
 <symbol id="vassoura" viewBox="0 0 24 24"><path d="M10.800 1h2.400v9.500h-2.400zM8 11.500h8l1.200 3.200H6.800zM6.300 16h11.400l1.800 7h-3.300l-.8-3.500-.4 3.500h-6l-.4-3.500L7.800 23H4.500z"/></symbol>
 </defs></svg>
+<input type="file" id="ficheiro" accept="image/*" hidden>
 <main id="app"><p class="suave">A ligar…</p></main>
 
 <script>
@@ -303,8 +313,40 @@ function carta(c,botao,estilo=''){
 }
 const CORES=['#1c4c9c','#23704f','#b9501f','#6a4596','#0f6e7c','#a52f63'];
 const SIMB={Presidente:'K',Vice:'estrela',Scum:'vassoura'};
+// Só se mostram fotos guardadas dentro da própria sala, nunca endereços de fora
+const fotoOk=f=>typeof f==='string'&&f.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);
+let foto=ler('presidente-foto'); if(!fotoOk(foto)) foto='';
+const imgFoto=f=>fotoOk(f)?`<img src="${f}" alt="">`:'';
+async function reduzir(ficheiro){
+  const url=URL.createObjectURL(ficheiro);
+  try{
+    const im=new Image(); im.src=url; await im.decode();
+    const c=document.createElement('canvas'), l=Math.min(im.naturalWidth,im.naturalHeight); c.width=c.height=192;
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,192,192);
+    x.drawImage(im,(im.naturalWidth-l)/2,(im.naturalHeight-l)/2,l,l,0,0,192,192);
+    return c.toDataURL('image/jpeg',.8);
+  }finally{ URL.revokeObjectURL(url); }
+}
+const ficheiro=document.getElementById('ficheiro');
+const escolherFoto=()=>{ ficheiro.value=''; ficheiro.click(); };
+async function mudarFoto(f){
+  if(sala) await update(ref(db,`salas/${sala}/jogadores/${eu}`),{foto:f||null});
+  foto=f; guardar('presidente-foto',f);
+  if(sala) pintar(); else mostrarFoto();
+}
+ficheiro.onchange=async()=>{
+  const f=ficheiro.files[0]; if(!f) return;
+  try{ const d=await reduzir(f); if(!fotoOk(d)) throw new Error('foto inválida'); await mudarFoto(d); }
+  catch(err){ console.error(err); const a=document.getElementById('av'); if(a) a.textContent='Não deu para usar essa foto. Tenta outra.'; }
+};
+function mostrarFoto(){
+  const b=document.getElementById('foto'), t=document.getElementById('tirar'); if(!b) return;
+  b.querySelector('.av').innerHTML=imgFoto(foto)||ic('pessoa');
+  b.setAttribute('aria-label',foto?'Mudar a foto de perfil':'Escolher foto de perfil');
+  t.hidden=!foto;
+}
 function avatar(u,i,p=''){
-  return `<span class="av" style="--cor:${CORES[i%6]}">${ehBot(u)?ic('robo'):esc([...(jogadores[u]?.nome||'?')][0].toUpperCase())}${SIMB[p]?ic(SIMB[p],'papel'):''}</span>`;
+  return `<span class="av" style="--cor:${CORES[i%6]}">${ehBot(u)?ic('robo'):imgFoto(jogadores[u]?.foto)||esc([...(jogadores[u]?.nome||'?')][0].toUpperCase())}${SIMB[p]?ic(SIMB[p],'papel'):''}</span>`;
 }
 const curto=c=>jokerQ(c)?'Joker':c.slice(0,-1)+NAIPE[c.slice(-1)];
 function papel(u,lista){
@@ -352,7 +394,8 @@ function inicio(){
   $.className='';
   $.innerHTML=`<div class="capa" aria-hidden="true"><div class="leque">${['JC','QH','KS','X1'].map((c,i)=>carta(c,false,`--i:${i-1.5}`)).join('')}</div></div>
   <div class="entrada"><h1>Presidente</h1><p class="suave">4 a 6 jogadores. Se faltar gente, entram robôs.</p></div>
-  <div><label for="nome">O teu nome</label><input id="nome" maxlength="14" autocomplete="off" value="${esc(ler('presidente-nome'))}"></div>
+  <div class="perfil"><button class="foto" id="foto"><span class="av" style="--cor:${CORES[0]}"></span><span class="cam">${ic('camara')}</span></button><div><label for="nome">O teu nome</label><input id="nome" maxlength="14" autocomplete="off" value="${esc(ler('presidente-nome'))}"></div></div>
+  <button class="leve tirar" id="tirar">Tirar a foto</button>
   <div><label for="cod">Código da sala, se já tiveres um</label><input id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(cod)}"></div>
   <p class="erro" role="status" id="av">${esc(aviso)}</p>
   <div class="acoes"><button id="entrar" class="${cod?'ouro':''}">Entrar</button><button id="criar" class="${cod?'':'ouro'}">Criar sala nova</button></div>`;
@@ -375,20 +418,21 @@ function inicio(){
       await entrar(c,n);
     }catch(err){ console.error(err); av.textContent='Não deu para ligar à sala. Tenta outra vez.'; }
   };
+  document.getElementById('foto').onclick=escolherFoto; document.getElementById('tirar').onclick=()=>mudarFoto(''); mostrarFoto();
   document.getElementById('entrar').onclick=()=>ir(false);
   document.getElementById('criar').onclick=()=>ir(true);
 }
 
 async function entrar(c,n){
   const meu=ref(db,`salas/${c}/jogadores/${eu}`);
-  await update(meu,{nome:n,ligado:true});
+  await update(meu,{nome:n,ligado:true,foto:foto||null});
   sala=c; aviso=''; guardar('presidente-sala',c);
   history.replaceState(null,'',`?sala=${c}`);
   parar=[
     onValue(ref(db,'.info/connected'),async s=>{
       if(!s.val()) return;
       await onDisconnect(meu).update({ligado:false});
-      if(sala===c) await update(meu,{nome:n,ligado:true});
+      if(sala===c) await update(meu,{nome:n,ligado:true,foto:foto||null});
     }),
     onValue(ref(db,`salas/${c}/jogadores`),s=>{jogadores=s.val()||{};pintar();agendar()}),
     onValue(ref(db,`salas/${c}/estado`),s=>{
@@ -412,7 +456,7 @@ async function sair(){
   sala=''; e=null; mao=[]; antes=[]; jogadores={}; guardar('presidente-sala','');
   history.replaceState(null,'',location.pathname);
   inicio();
-  try{ await onDisconnect(m).cancel(); await update(m,{ligado:false}); }catch(err){ console.error(err); }
+  try{ await onDisconnect(m).cancel(); await update(m,{ligado:false,foto:null}); }catch(err){ console.error(err); }
 }
 const ligados=()=>Object.keys(jogadores).filter(u=>jogadores[u].ligado).sort();
 function comecar(anterior){
@@ -478,7 +522,7 @@ function pintar(){
     h=`${topo}<div class="entrada"><h2 style="font-size:30px">Chama os amigos</h2><p class="suave">Dá-lhes este código ou manda o link.</p></div>
     <p class="codigo" aria-label="Código ${sala}">${[...sala].map(l=>`<span>${l}</span>`).join('')}</p>
     <button id="copiar" style="margin-top:8px">Copiar link da sala</button>
-    <ul class="lugares">${L.map((u,i)=>`<li class="cheio">${avatar(u,i)}<span class="nm">${u===eu?'Tu':esc(jogadores[u].nome)}</span></li>`).join('')}${vagos}</ul>
+    <ul class="lugares">${L.map((u,i)=>`<li class="cheio">${u===eu?`<button class="foto" id="foto" aria-label="${foto?'Mudar a foto de perfil':'Escolher foto de perfil'}">${avatar(u,i)}<span class="cam">${ic('camara')}</span></button>`:avatar(u,i)}<span class="nm">${u===eu?'Tu':esc(jogadores[u].nome)}</span></li>`).join('')}${vagos}</ul>
     <div class="cresce"></div>
     <p class="suave" style="text-align:center">${L.length>MAX?'São jogadores a mais, o máximo é 6.':falta>0?'Se começares já, os robôs completam a mesa.':'Já há gente para jogar.'}</p>
     <button class="ouro" id="comecar" ${!L.length||L.length>MAX?'disabled':''}>${falta>0?'Começar com robôs':'Começar'}</button>`;
@@ -519,7 +563,7 @@ function pintar(){
   if(larga&&animar) animacoes();
   revVista=rev; if(larga) rondaVista=e.ronda;
   const lig=(id,f)=>{const b=document.getElementById(id); if(b) b.onclick=f};
-  lig('sair',sair); lig('acabar',terminar);
+  lig('foto',escolherFoto); lig('sair',sair); lig('acabar',terminar);
   lig('comecar',()=>comecar(null)); lig('nova',()=>comecar(e.fim));
   lig('copiar',async ev=>{ const b=ev.currentTarget; try{await navigator.clipboard.writeText(location.href);b.textContent='Link copiado'}catch{b.textContent=location.href} });
   lig('passar',()=>{const n=passar(e,eu); if(n) gravar(n)});
