@@ -395,7 +395,7 @@ function inicio(){
   $.innerHTML=`<div class="capa" aria-hidden="true"><div class="leque">${['JC','QH','KS','X1'].map((c,i)=>carta(c,false,`--i:${i-1.5}`)).join('')}</div></div>
   <div class="entrada"><h1>Presidente</h1><p class="suave">4 a 6 jogadores. Se faltar gente, entram robôs.</p></div>
   <div class="perfil"><button class="foto" id="foto"><span class="av" style="--cor:${CORES[0]}"></span><span class="cam">${ic('camara')}</span></button><div><label for="nome">O teu nome</label><input id="nome" maxlength="14" autocomplete="off" value="${esc(ler('presidente-nome'))}"></div></div>
-  <button class="leve tirar" id="tirar">Tirar a foto</button>
+  <button class="leve tirar" id="tirar">Remover foto</button>
   <div><label for="cod">Código da sala, se já tiveres um</label><input id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(cod)}"></div>
   <p class="erro" role="status" id="av">${esc(aviso)}</p>
   <div class="acoes"><button id="entrar" class="${cod?'ouro':''}">Entrar</button><button id="criar" class="${cod?'':'ouro'}">Criar sala nova</button></div>`;
