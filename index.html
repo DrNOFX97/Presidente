@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presidente</title>
+<style>
+:root{--fundo:#17252f;--pano:#21394a;--linha:#3b5668;--texto:#f3ecdc;--suave:#a9bac4;--ouro:#f0b63f;--carta:#fffaf0;--verm:#c22f2b;--preto:#1b1b1f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--fundo);color:var(--texto);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:16px 14px 24px;min-height:100dvh;display:flex;flex-direction:column;gap:14px}
+h1{font:700 40px/1 Georgia,serif;margin:24px 0 4px}
+h2{font:700 24px/1.2 Georgia,serif;margin:0}
+p{margin:0}
+.suave{color:var(--suave);font-size:14px}
+label{display:block;font-size:14px;color:var(--suave);margin-bottom:4px}
+input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:8px;border:1px solid var(--linha);background:var(--pano);color:var(--texto)}
+button{font:600 16px/1 inherit;font-family:inherit;padding:14px 18px;min-height:46px;border-radius:8px;border:1px solid var(--linha);background:transparent;color:var(--texto);cursor:pointer}
+button.ouro{background:var(--ouro);border-color:var(--ouro);color:#241a02}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+button.leve{border:0;padding:8px;min-height:40px;color:var(--suave);font-weight:400;font-size:14px;text-decoration:underline}
+.linha{display:flex;gap:10px;align-items:center}.linha>*{flex:1}
+.topo{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--suave)}
+.codigo{font:700 44px/1 Georgia,serif;letter-spacing:.12em;color:var(--ouro)}
+ul,ol{list-style:none;margin:0;padding:0}
+.lista li{padding:11px 2px;border-bottom:1px solid var(--linha);display:flex;justify-content:space-between;gap:10px}
+.jogs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.jog{background:var(--pano);border:2px solid transparent;border-radius:8px;padding:8px 9px;min-width:0;font-size:13px;color:var(--suave)}
+.jog b{display:block;color:var(--texto);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jog.vez{border-color:var(--ouro)}.jog.fora{opacity:.5}
+.mesa{flex:1;min-height:190px;background:var(--pano);border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.cartas{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.c{width:44px;height:64px;padding:4px 5px;min-height:0;border-radius:6px;border:1px solid #cfc4ad;background:var(--carta);color:var(--preto);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;font:700 18px/1 Georgia,serif;transition:transform .12s}
+.c i{font-style:normal;font-size:20px;align-self:flex-end}
+.c.v{color:var(--verm)}.c.jk{background:var(--ouro);font-size:11px}
+.c.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--ouro)}
+.c.nova{border:2px solid var(--ouro)}
+.mesa .c{width:58px;height:84px;font-size:24px}.mesa .c.jk{font-size:14px}.mesa .c i{font-size:28px}
+.limpa .c{opacity:.4}
+.mao{padding-top:10px}
+.aviso{color:var(--ouro);min-height:22px;text-align:center}
+@media(min-width:560px){.mao .c{width:56px;height:80px;font-size:22px}.mao .c.jk{font-size:13px}.jogs{grid-template-columns:repeat(6,1fr)}}
+@media(prefers-reduced-motion:reduce){.c{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"><p class="suave">A ligar…</p></main>
+
+<script>
+/*MOTOR*/
+const ORDEM=['3','4','5','6','7','8','9','10','J','Q','K','A','2','X'];
+const val=c=>ORDEM.indexOf(c.slice(0,-1));
+const SETE=4, DOIS=12, JOKER=13;
+function baralho(){
+  const b=[];
+  for(const v of ORDEM.slice(0,13)) for(const n of 'SHDC') b.push(v+n);
+  return b.concat('X1','X2');
+}
+function baralhar(b){
+  for(let i=b.length-1;i>0;i--){
+    const lim=Math.floor(2**32/(i+1))*(i+1), a=new Uint32Array(1);
+    do crypto.getRandomValues(a); while(a[0]>=lim);
+    const j=a[0]%(i+1); [b[i],b[j]]=[b[j],b[i]];
+  }
+  return b;
+}
+const ordenar=m=>[...m].sort((a,b)=>val(a)-val(b)||(a<b?-1:1));
+// Quantos 2 são precisos para bater a jogada que está na mesa
+const doisPrecisos=m=>m.v===DOIS?m.n:Math.max(1,m.n-1);
+function valida(mesa,cartas){
+  if(!cartas.length) return false;
+  const v=val(cartas[0]), n=cartas.length;
+  if(v===JOKER) return n===1;
+  if(n>4||cartas.some(c=>val(c)!==v)) return false;
+  if(!mesa) return true;
+  if(mesa.v===SETE) return n===mesa.n&&v<=SETE;
+  if(v===DOIS) return n===doisPrecisos(mesa);
+  return n===mesa.n&&v>=mesa.v;
+}
+// Próximo em jogo a seguir a "de", pela ordem da mesa
+function seguinte(e,de,filtro){
+  const i=e.ordem.indexOf(de), t=e.ordem.length;
+  for(let k=1;k<=t;k++){ const u=e.ordem[(i+k)%t]; if(!e.fim.includes(u)&&filtro(u)) return u; }
+  return null;
+}
+function limpar(e,dono){
+  e.mesa=null; e.passou=[];
+  e.vez=e.fim.includes(dono)?seguinte(e,dono,()=>true):dono;
+}
+function avancar(e,de,bloco){
+  const dono=e.mesa.por, livre=u=>!e.passou.includes(u);
+  let u=seguinte(e,de,livre);
+  if(bloco&&u&&u!==dono){
+    e.bloqueado=u;
+    const w=seguinte(e,u,livre);
+    u=w===u?null:w;
+  }
+  if(!u||u===dono) { limpar(e,dono); e.limpou='volta'; }
+  else e.vez=u;
+}
+function jogar(e0,uid,cartas){
+  const e=JSON.parse(JSON.stringify(e0));
+  if(e.fase!=='jogo'||e.vez!==uid||!valida(e.mesa,cartas)) return null;
+  const v=val(cartas[0]), n=cartas.length, igual=!!e.mesa&&e.mesa.v===v&&v!==JOKER;
+  const seguidas=(igual?e.mesa.seguidas:0)+n;
+  e.mesa={v,n,por:uid,seguidas};
+  e.ult={por:uid,cartas}; e.bloqueado=null; e.limpou=null; e.passe=null;
+  e.conta[uid]-=n;
+  if(e.conta[uid]===0) e.fim.push(uid);
+  if(e.fim.length>=e.ordem.length-1){
+    const r=e.ordem.find(u=>!e.fim.includes(u)); if(r) e.fim.push(r);
+    e.fase='fim'; e.vez=''; e.mesa=null; e.passou=[];
+    return e;
+  }
+  if(v===JOKER||seguidas>=4){ limpar(e,uid); e.limpou=v===JOKER?'joker':'quatro'; }
+  else avancar(e,uid,igual);
+  return e;
+}
+function passar(e0,uid){
+  const e=JSON.parse(JSON.stringify(e0));
+  if(e.fase!=='jogo'||e.vez!==uid||!e.mesa) return null;
+  e.bloqueado=null; e.limpou=null; e.passe=uid; e.passou.push(uid);
+  avancar(e,uid,false);
+  return e;
+}
+// anterior = classificação da ronda anterior (ou null no primeiro jogo)
+function dar(ordem,ronda,anterior){
+  const maos={}, notas={}, b=baralhar(baralho());
+  ordem.forEach(u=>maos[u]=[]);
+  b.forEach((c,i)=>maos[ordem[(i+ronda)%ordem.length]].push(c));
+  const e={fase:'jogo',ordem,ronda,mesa:null,passou:[],fim:[],conta:{},papeis:anterior||null,ult:null,trocas:[]};
+  if(anterior){
+    const t=anterior.length;
+    for(const [rico,pobre,q] of [[anterior[0],anterior[t-1],2],[anterior[1],anterior[t-2],1]]){
+      const dadas=ordenar(maos[pobre]).slice(-q);
+      maos[pobre]=maos[pobre].filter(c=>!dadas.includes(c));
+      maos[rico].push(...dadas);
+      notas[pobre]={deu:dadas}; notas[rico]={recebeu:dadas};
+      e.trocas.push({de:rico,para:pobre,q});
+    }
+    e.fase='troca'; e.vez=anterior[0];
+  } else e.vez=ordem.find(u=>maos[u].includes('QH'));
+  ordem.forEach(u=>e.conta[u]=maos[u].length);
+  return {e,maos,notas};
+}
+function trocar(e0,uid,cartas){
+  const e=JSON.parse(JSON.stringify(e0)), t=e.trocas[0];
+  if(e.fase!=='troca'||!t||t.de!==uid||cartas.length!==t.q) return null;
+  e.conta[t.de]-=t.q; e.conta[t.para]+=t.q; e.trocas.shift();
+  if(e.trocas.length) e.vez=e.trocas[0].de;
+  else { e.fase='jogo'; e.vez=e.papeis[e.papeis.length-1]; }
+  return {e,para:t.para};
+}
+/*FIM MOTOR*/
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, onValue, update, get, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCkRlvEXipBhRNpfw3TdYXynu_gw5vteE8",
+  authDomain: "presidente-6d6e2.firebaseapp.com",
+  databaseURL: "https://presidente-6d6e2-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "presidente-6d6e2",
+  storageBucket: "presidente-6d6e2.firebasestorage.app",
+  messagingSenderId: "477238621780",
+  appId: "1:477238621780:web:af1cfaa7ccac0726c19fc1"
+};
+
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getDatabase(app);
+const $=document.getElementById('app');
+const MIN=4, MAX=6;
+let eu, sala='', jogadores={}, e=null, rev=0, mao=[], antes=[], novas=[], nota=null, sel=[], aviso='', ocupado=false, parar=[];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const nome=u=>u===eu?'Tu':esc(jogadores[u]?.nome||'?');
+const verbo=(u,tu,ele)=>u===eu?`Tu ${tu}`:`${nome(u)} ${ele}`;
+const guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const ler=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
+const NAIPE={S:'♠',H:'♥',D:'♦',C:'♣'}, NN={S:'espadas',H:'copas',D:'ouros',C:'paus'};
+const jokerQ=c=>c[0]==='X';
+function carta(c,botao){
+  const n=c.slice(-1), v=c.slice(0,-1), j=jokerQ(c);
+  const cl=['c',j?'jk':'',!j&&'HD'.includes(n)?'v':'',botao&&sel.includes(c)?'sel':'',botao&&novas.includes(c)?'nova':''].join(' ');
+  const dentro=j?'Joker<i>★</i>':`${v}<i>${NAIPE[n]}</i>`;
+  return botao?`<button class="${cl}" data-c="${c}" aria-pressed="${sel.includes(c)}" aria-label="${j?'Joker':v+' de '+NN[n]}">${dentro}</button>`:`<span class="${cl}">${dentro}</span>`;
+}
+const curto=c=>jokerQ(c)?'Joker':c.slice(0,-1)+NAIPE[c.slice(-1)];
+function papel(u,lista){
+  if(!lista) return '';
+  const i=lista.indexOf(u), t=lista.length;
+  return i<0?'':i===0?'Presidente':i===1?'Vice':i===t-1?'Scum':i===t-2?'Vice-scum':'Neutro';
+}
+
+async function gravar(novo,extra={}){
+  if(ocupado) return;
+  ocupado=true; aviso='';
+  try{
+    await update(ref(db,`salas/${sala}`),{estado:{rev:rev+1,fase:novo.fase,vez:novo.vez||'',dados:JSON.stringify(novo)},...extra});
+    sel=[];
+  }catch(err){ console.error(err); aviso='Não deu para gravar a jogada. Tenta outra vez.'; }
+  ocupado=false; pintar();
+}
+
+function inicio(){
+  const cod=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().slice(0,4);
+  $.innerHTML=`<h1>Presidente</h1><p class="suave">4 a 6 jogadores, cada um no seu ecrã.</p>
+  <div><label for="nome">O teu nome</label><input id="nome" maxlength="14" autocomplete="off" value="${esc(ler('presidente-nome'))}"></div>
+  <div><label for="cod">Código da sala</label><input id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(cod)}"></div>
+  <button class="ouro" id="entrar">Entrar na sala</button><button id="criar">Criar sala nova</button>
+  <p class="aviso" role="status" id="av">${esc(aviso)}</p>`;
+  const ir=async nova=>{
+    const n=document.getElementById('nome').value.trim(), av=document.getElementById('av');
+    let c=document.getElementById('cod').value.trim().toUpperCase();
+    if(!n) return av.textContent='Escreve o teu nome.';
+    if(!nova&&!/^[A-Z]{4}$/.test(c)) return av.textContent='O código tem 4 letras.';
+    guardar('presidente-nome',n);
+    try{
+      if(nova){
+        const a='ABCDEFGHJKLMNPQRSTUVWXYZ';
+        do c=[...crypto.getRandomValues(new Uint8Array(4))].map(x=>a[x%a.length]).join('');
+        while((await get(ref(db,`salas/${c}/jogadores`))).exists());
+      }else{
+        const s=(await get(ref(db,`salas/${c}/jogadores`))).val();
+        if(!s) return av.textContent='Essa sala não existe.';
+        if(!s[eu]&&Object.values(s).filter(j=>j.ligado).length>=MAX) return av.textContent='A sala está cheia.';
+      }
+      await entrar(c,n);
+    }catch(err){ console.error(err); av.textContent='Não deu para ligar à sala. Tenta outra vez.'; }
+  };
+  document.getElementById('entrar').onclick=()=>ir(false);
+  document.getElementById('criar').onclick=()=>ir(true);
+}
+
+async function entrar(c,n){
+  const meu=ref(db,`salas/${c}/jogadores/${eu}`);
+  await update(meu,{nome:n,ligado:true});
+  sala=c; aviso=''; guardar('presidente-sala',c);
+  history.replaceState(null,'',`?sala=${c}`);
+  parar=[
+    onValue(ref(db,'.info/connected'),async s=>{
+      if(!s.val()) return;
+      await onDisconnect(meu).update({ligado:false});
+      if(sala===c) await update(meu,{nome:n,ligado:true});
+    }),
+    onValue(ref(db,`salas/${c}/jogadores`),s=>{jogadores=s.val()||{};pintar()}),
+    onValue(ref(db,`salas/${c}/estado`),s=>{
+      const x=s.val(); rev=x?.rev||0;
+      const novo=x?JSON.parse(x.dados):null;
+      if(novo?.ronda!==e?.ronda||novo?.fase!==e?.fase&&novo?.fase!=='jogo'){sel=[];novas=[];antes=[]}
+      e=novo; pintar();
+    }),
+    onValue(ref(db,`salas/${c}/maos/${eu}`),s=>{
+      mao=ordenar(Object.keys(s.val()||{}));
+      const n2=mao.filter(x=>!antes.includes(x));
+      novas=antes.length&&n2.length<=2?n2:n2.length?[]:novas;
+      antes=mao; sel=sel.filter(x=>mao.includes(x)); pintar();
+    }),
+    onValue(ref(db,`salas/${c}/notas/${eu}`),s=>{nota=s.val();pintar()})
+  ];
+}
+async function sair(){
+  parar.forEach(f=>f()); parar=[];
+  const m=ref(db,`salas/${sala}/jogadores/${eu}`);
+  sala=''; e=null; mao=[]; antes=[]; jogadores={}; guardar('presidente-sala','');
+  history.replaceState(null,'',location.pathname);
+  inicio();
+  try{ await onDisconnect(m).cancel(); await update(m,{ligado:false}); }catch(err){ console.error(err); }
+}
+const ligados=()=>Object.keys(jogadores).filter(u=>jogadores[u].ligado).sort();
+function comecar(anterior){
+  const ordem=anterior?e.ordem:ligados();
+  const {e:n,maos,notas}=dar(ordem,(e?.ronda||0)+1,anterior), x={};
+  for(const u of ordem){ x[`maos/${u}`]=Object.fromEntries(maos[u].map(c=>[c,true])); x[`notas/${u}`]=notas[u]||null; }
+  gravar(n,x);
+}
+function terminar(){
+  if($.querySelector('#sim')) return;
+  const d=document.createElement('div'); d.className='linha';
+  d.innerHTML='<p>Acabar o jogo para todos?</p><button id="sim">Acabar</button><button id="nao">Não</button>';
+  $.append(d); d.scrollIntoView();
+  d.querySelector('#nao').onclick=()=>d.remove();
+  d.querySelector('#sim').onclick=()=>gravar({fase:'sala',ronda:e?.ronda||0,vez:''});
+}
+
+function pedido(){
+  const m=e.mesa; if(!m) return 'Mesa limpa. Abre com o que quiseres.';
+  const q=['','uma carta','um par','um trio'][m.n];
+  if(m.v===SETE) return `Joga ${q} de 7 ou menos.`;
+  if(m.v===DOIS) return `Só ${m.n===1?'outro 2':'outro par de 2'} ou um joker.`;
+  return `Joga ${q} de ${ORDEM[m.v]} ou mais alto.`;
+}
+function relato(){
+  if(e.fase==='troca'){ const t=e.trocas[0]; return `${verbo(t.de,'escolhes','escolhe')} ${t.q===1?'uma carta':'duas cartas'} para dar a ${t.para===eu?'ti':nome(t.para)}.`; }
+  const p=[];
+  if(e.passe) p.push(verbo(e.passe,'passaste','passou')+'.');
+  else if(e.ult) p.push(verbo(e.ult.por,'jogaste','jogou')+'.');
+  if(e.bloqueado) p.push(verbo(e.bloqueado,'levas bloco','leva bloco')+'.');
+  if(e.limpou) p.push({joker:'O joker cortou, mesa limpa.',quatro:'Quatro iguais, o baralho vai abaixo.',volta:'Mesa limpa.'}[e.limpou]);
+  if(!p.length&&!e.papeis) p.push(verbo(e.vez,'tens','tem')+' a dama de copas.');
+  return p.join(' ');
+}
+function pintar(){
+  if(!sala) return;
+  const foco=document.activeElement?.dataset?.c, L=ligados();
+  const topo=`<div class="topo"><span>Sala ${sala}</span><button class="leve" id="${e&&e.fase!=='sala'?'acabar':'sair'}">${e&&e.fase!=='sala'?'Acabar jogo':'Sair'}</button></div>`;
+  let h='';
+  if(!e||e.fase==='sala'){
+    const falta=MIN-L.length;
+    h=`${topo}<div><p class="suave">Código da sala</p><p class="codigo">${sala}</p></div><button id="copiar">Copiar link da sala</button>
+    <ul class="lista">${L.map(u=>`<li>${esc(jogadores[u].nome)}${u===eu?'<span class="suave">tu</span>':''}</li>`).join('')}</ul>
+    <p class="suave">${falta>0?`Falta${falta>1?'m':''} ${falta} para começar.`:L.length>MAX?'São jogadores a mais, o máximo é 6.':`${L.length} jogadores prontos.`}</p>
+    <button class="ouro" id="comecar" ${falta>0||L.length>MAX?'disabled':''}>Começar</button>`;
+  }else if(!e.ordem.includes(eu)){
+    h=`${topo}<h2>Jogo a decorrer</h2><p>Entras quando este jogo acabar e voltarem à sala.</p>`;
+  }else if(e.fase==='fim'){
+    h=`${topo}<h2>${papel(eu,e.fim)==='Presidente'?'És o Presidente!':'Ficaste '+papel(eu,e.fim)}</h2>
+    <ol class="lista">${e.fim.map((u,i)=>`<li><span>${i+1}. ${nome(u)}</span><span class="suave">${papel(u,e.fim)}</span></li>`).join('')}</ol>
+    <button class="ouro" id="nova">Nova ronda</button>`;
+  }else{
+    const vez=e.vez===eu, troca=e.fase==='troca', t=e.trocas[0];
+    const jogs=e.ordem.map(u=>{
+      const est=e.fim.includes(u)?`Saiu em ${e.fim.indexOf(u)+1}.º`:`${e.conta[u]} carta${e.conta[u]===1?'':'s'}`;
+      const ex=!jogadores[u]?.ligado?'desligado':e.passou.includes(u)?'passou':e.bloqueado===u?'bloco':papel(u,e.papeis);
+      return `<li class="jog ${e.vez===u?'vez':''} ${e.fim.includes(u)||e.passou.includes(u)?'fora':''}"><b>${nome(u)}</b>${est}<br>${ex||'&nbsp;'}</li>`;
+    }).join('');
+    let not='';
+    if(nota&&(troca||!e.ult)){
+      if(nota.deu) not+=`Deste ${nota.deu.map(curto).join(' e ')}. `;
+      if(nota.recebeu) not+=`Recebeste ${nota.recebeu.map(curto).join(' e ')}.`;
+    }
+    const ok=troca?sel.length===t.q:valida(e.mesa,sel);
+    h=`${topo}<ul class="jogs">${jogs}</ul>
+    <section class="mesa ${e.mesa?'':'limpa'}">${e.ult?`<div class="cartas">${e.ult.cartas.map(c=>carta(c)).join('')}</div>`:''}<p role="status">${relato()}</p>${not?`<p class="suave">${not}</p>`:''}</section>
+    <p class="aviso">${aviso?esc(aviso):e.fim.includes(eu)?'Já acabaste as cartas.':!vez?`É a vez de ${nome(e.vez)}.`:troca?`Escolhe ${t.q===1?'uma carta':'duas cartas'} para dar.`:'É a tua vez. '+pedido()}</p>
+    <div class="cartas mao">${mao.map(c=>carta(c,true)).join('')}</div>
+    <div class="linha">${troca?`<button class="ouro" id="dar" ${vez&&ok?'':'disabled'}>Dar</button>`:`<button id="passar" ${vez&&e.mesa?'':'disabled'}>Passar</button><button class="ouro" id="jogar" ${vez&&ok?'':'disabled'}>Jogar</button>`}</div>`;
+  }
+  $.innerHTML=h;
+  const lig=(id,f)=>{const b=document.getElementById(id); if(b) b.onclick=f};
+  lig('sair',sair); lig('acabar',terminar);
+  lig('comecar',()=>comecar(null)); lig('nova',()=>comecar(e.fim));
+  lig('copiar',async ev=>{ const b=ev.currentTarget; try{await navigator.clipboard.writeText(location.href);b.textContent='Link copiado'}catch{b.textContent=location.href} });
+  lig('passar',()=>{const n=passar(e,eu); if(n) gravar(n)});
+  lig('jogar',()=>{const n=jogar(e,eu,sel); if(n) gravar(n,Object.fromEntries(sel.map(c=>[`maos/${eu}/${c}`,null])))});
+  lig('dar',()=>{
+    const r=trocar(e,eu,sel); if(!r) return;
+    const x={[`notas/${r.para}/recebeu`]:sel,[`notas/${eu}/deu`]:sel};
+    for(const c of sel){ x[`maos/${eu}/${c}`]=null; x[`maos/${r.para}/${c}`]=true; }
+    gravar(r.e,x);
+  });
+  $.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+    const c=b.dataset.c;
+    if(sel.includes(c)) sel=sel.filter(x=>x!==c);
+    else if(e.fase==='troca') sel=[...sel,c].slice(-(e.trocas[0]?.q||1));
+    else sel=sel.length&&val(sel[0])===val(c)&&!jokerQ(c)?[...sel,c]:[c];
+    pintar();
+  });
+  if(foco) $.querySelector(`[data-c="${foco}"]`)?.focus();
+}
+
+try{
+  await auth.authStateReady();
+  eu=(auth.currentUser||(await signInAnonymously(auth)).user).uid;
+  const c=ler('presidente-sala'), n=ler('presidente-nome'), url=(new URLSearchParams(location.search).get('sala')||'').toUpperCase();
+  let voltou=false;
+  if(c&&n&&(!url||url===c)&&(await get(ref(db,`salas/${c}/jogadores/${eu}`))).exists()){ await entrar(c,n); voltou=true; }
+  if(!voltou) inicio();
+}catch(err){
+  console.error(err);
+  $.innerHTML=`<h1>Presidente</h1><p>Não deu para ligar ao Firebase (${esc(err.code||err.message)}).</p>`;
+}
+</script>
+</body>
+</html>
